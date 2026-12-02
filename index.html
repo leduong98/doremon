@@ -1,0 +1,2360 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hành Trình Thời Gian - Doraemon Time Machine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #060919;
+      font-family: 'Quicksand', sans-serif;
+    }
+    h1, h2, .font-cartoon {
+      font-family: 'Baloo 2', cursive;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Doraemon Start Button */
+    .dora-btn {
+      background: linear-gradient(180deg, #22b8ff 0%, #0096E6 65%, #0077b8 100%);
+      border: 4px solid #ffffff;
+      box-shadow:
+        0 8px 0 #005b8f,
+        0 14px 28px rgba(0, 150, 230, 0.55),
+        inset 0 3px 0 rgba(255, 255, 255, 0.55);
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
+      animation: floatBtn 2.6s ease-in-out infinite;
+    }
+    .dora-btn:hover {
+      transform: translateY(-4px) scale(1.04);
+      box-shadow:
+        0 11px 0 #005b8f,
+        0 20px 35px rgba(0, 180, 255, 0.75),
+        inset 0 3px 0 rgba(255, 255, 255, 0.7);
+    }
+    .dora-btn:active {
+      transform: translateY(4px) scale(0.98);
+      box-shadow:
+        0 3px 0 #005b8f,
+        0 8px 15px rgba(0, 150, 230, 0.5);
+    }
+
+    @keyframes floatBtn {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    @keyframes bellSwing {
+      0%, 100% { transform: rotate(-10deg); }
+      50% { transform: rotate(10deg); }
+    }
+    .bell-swing {
+      animation: bellSwing 1.4s ease-in-out infinite;
+      transform-origin: top center;
+    }
+
+    /* Memory Card Portal Styling */
+    .memory-portal {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(235, 248, 255, 0.95));
+      border: 5px solid #0096E6;
+      box-shadow:
+        0 0 0 4px #ffffff,
+        0 0 40px rgba(0, 195, 255, 0.85),
+        0 20px 50px rgba(0, 0, 0, 0.6);
+      transform: scale(0.75) translateY(30px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .memory-portal.active {
+      transform: scale(1) translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Speech Bubble Finale */
+    .speech-bubble {
+      background: #ffffff;
+      border: 5px solid #0096E6;
+      box-shadow:
+        0 0 0 4px #ffffff,
+        0 14px 38px rgba(255, 64, 129, 0.55),
+        0 0 35px rgba(0, 150, 230, 0.5);
+      transform: scale(0.5) translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .speech-bubble.active {
+      transform: scale(1) translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -22px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 22px 18px 0;
+      border-style: solid;
+      border-color: #0096E6 transparent transparent transparent;
+    }
+    .speech-bubble::before {
+      content: '';
+      position: absolute;
+      bottom: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 17px 14px 0;
+      border-style: solid;
+      border-color: #ffffff transparent transparent transparent;
+      z-index: 2;
+    }
+
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      25% { transform: scale(1.2); }
+      50% { transform: scale(1); }
+      75% { transform: scale(1.15); }
+    }
+    .heart-beat {
+      display: inline-block;
+      animation: heartbeat 1.3s infinite;
+    }
+
+    /* Warp Flash Effect */
+    #warp-flash {
+      pointer-events: none;
+      transition: opacity 0.45s ease;
+    }
+
+    /* Custom Scrollbar for Modal */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #0096E6;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D Scene Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Warp Speed Flash Overlay -->
+  <div id="warp-flash" class="fixed inset-0 bg-cyan-200 opacity-0 z-10"></div>
+
+  <!-- Top Bar Status — chỉ hiện khi Doraemon đang đi hành trình -->
+  <div class="fixed top-3 left-3 right-3 z-30 flex items-center pointer-events-none">
+    <div id="hud-status" class="pointer-events-none hidden items-center gap-2.5 bg-slate-900/75 backdrop-blur-md border-2 border-sky-400/70 text-white px-4 py-2 rounded-full shadow-lg">
+      <span class="w-3 h-3 rounded-full bg-emerald-400 animate-ping"></span>
+      <span id="hud-text" class="text-sm sm:text-base font-bold tracking-wide text-sky-100"></span>
+    </div>
+  </div>
+
+  <!-- START SCREEN OVERLAY -->
+  <div id="start-overlay" class="fixed inset-0 z-20 flex flex-col items-center justify-between py-12 sm:py-16 px-4 pointer-events-none transition-opacity duration-500">
+    <!-- Title Header -->
+    <div class="text-center mt-8 sm:mt-6">
+      <div class="inline-block bg-white/90 backdrop-blur-md px-5 py-1.5 rounded-full border-2 border-sky-400 shadow-md mb-2">
+        <span class="text-xs sm:text-sm font-extrabold text-sky-600 uppercase tracking-wider">✨ Cỗ Máy Thời Gian Đô rê Mô ✨</span>
+      </div>
+      <h1 class="text-3xl sm:text-5xl md:text-6xl font-extrabold text-white drop-shadow-[0_4px_16px_rgba(0,160,255,0.9)] tracking-tight">
+        Hành Trình Kỷ Niệm Của Chúng Mình
+      </h1>
+      <p class="text-sky-100/90 text-sm sm:text-base mt-1 font-semibold drop-shadow">
+        Cùng Doraemon quay ngược dòng thời gian về những ngày đầu tiên nhé!
+      </p>
+    </div>
+
+    <!-- Start Cartoon Doraemon Button -->
+    <div class="pointer-events-auto flex flex-col items-center mb-4 sm:mb-6">
+      <!-- Red Collar + Golden Bell Accent -->
+      <div class="relative flex flex-col items-center">
+        <button id="btn-start-journey" class="dora-btn relative px-8 sm:px-11 py-4 sm:py-5 rounded-full text-white font-cartoon text-2xl sm:text-3xl font-extrabold tracking-wide flex items-center gap-3.5 cursor-pointer">
+          <!-- Cute SVG Doraemon Bell -->
+          <span class="bell-swing inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-amber-300 border-2 border-amber-700 shadow-inner shrink-0">
+            <svg viewBox="0 0 36 36" class="w-7 h-7">
+              <circle cx="18" cy="18" r="15" fill="#FFD54F" stroke="#8D5B00" stroke-width="2.5"/>
+              <rect x="4" y="14" width="28" height="4" rx="2" fill="#FFB300" stroke="#8D5B00" stroke-width="1.8"/>
+              <circle cx="18" cy="23" r="3.2" fill="#4E342E"/>
+              <line x1="18" y1="26" x2="18" y2="32" stroke="#4E342E" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span>Ấn đi, Ấn điii!</span>
+        </button>
+        <!-- Red Collar Strip Decoration underneath -->
+        <div class="w-3/4 h-2.5 bg-red-500 rounded-full -mt-1 border border-white/80 shadow"></div>
+      </div>
+    
+    </div>
+  </div>
+
+  <!-- MEMORY MILESTONE FLOATING PORTAL CARD -->
+  <div id="memory-overlay" class="fixed inset-0 z-20 flex items-center justify-center p-4 pointer-events-none">
+    <div id="memory-card" class="memory-portal relative w-full max-w-md sm:max-w-lg rounded-3xl p-4 sm:p-5 flex flex-col items-center">
+      <!-- Top Doraemon Gadget Badge (Date) -->
+      <div class=" -mt-9 mb-2 bg-gradient-to-r from-red-500 via-pink-500 to-red-500 text-white border-4 border-white px-6 py-1.5 rounded-full shadow-lg flex items-center gap-2">
+        <span class="text-lg">⏰</span>
+        <span id="milestone-date" class="font-cartoon text-xl sm:text-2xl font-extrabold tracking-wide">29/8/2022</span>
+      </div>
+
+      <!-- Counter Pill -->
+      <div id="milestone-step" class="position absolute top-3 right-4 bg-sky-100 text-sky-700 text-xs font-extrabold px-2.5 py-1 rounded-full border border-sky-300">
+        1 / 3
+      </div>
+
+      <!-- Image Container (contains portrait/landscape gracefully without cropping) -->
+      <div class="w-full h-72 sm:h-96 bg-slate-900/95 rounded-2xl overflow-hidden border-2 border-sky-200 shadow-inner flex items-center justify-center relative">
+        <img id="milestone-img" src="" alt="Kỷ niệm" class="max-w-full max-h-full w-auto h-auto object-contain transition-transform duration-700 hover:scale-105" />
+      </div>
+
+      <!-- Caption -->
+      <div class="w-full text-center mt-3.5 px-2">
+        <p id="milestone-caption" class="font-cartoon text-xl sm:text-2xl font-bold text-slate-800 leading-snug">
+          Lần đầu cho nhau sđt
+        </p>
+      </div>
+
+      <!-- 5-Second Progress Bar -->
+      <div class="w-full mt-3 bg-sky-100 rounded-full h-2.5 overflow-hidden border border-sky-200">
+        <div id="milestone-progress" class="h-full bg-gradient-to-r from-sky-400 via-blue-500 to-pink-500 rounded-full transition-none" style="width: 0%;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GRAND FINALE SPEECH BUBBLE OVERLAY -->
+  <div id="finale-overlay" class="fixed inset-0 z-20 flex flex-col items-center justify-between py-12 sm:py-14 px-4 pointer-events-none">
+    <!-- Doraemon Speech Bubble positioned above Doraemon -->
+    <div id="finale-bubble" class="speech-bubble relative mt-6 sm:mt-8 px-8 sm:px-12 py-5 sm:py-6 rounded-3xl text-center max-w-md">
+      <div class="text-xs sm:text-sm font-bold text-sky-500 uppercase tracking-wider mb-1">Đô rê Mô nhắn gửi từ tương lai 💌</div>
+      <div class="font-cartoon text-3xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-pink-600 via-red-500 to-rose-500 py-1">
+        Dù có vẻ càng về sau mh càng ít kỉ niệm cùng nhau nhưng a muốn e biết rằng Anh luôn iu em Br và em Mô, e và mô lun là tất cả đối với a! <span class="heart-beat text-red-500">❤️</span>
+      </div>
+    </div>
+
+    <!-- Replay Button at Bottom -->
+    <div id="finale-actions" class="opacity-0 translate-y-4 transition-all duration-700 pointer-events-none mb-4">
+      <button id="btn-replay" class="dora-btn px-7 py-3.5 rounded-full text-white font-cartoon text-xl sm:text-2xl font-bold flex items-center gap-2.5 cursor-pointer">
+        <span>Xem lại hành trình 💫</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================================
+    // 1. FALLBACK ILLUSTRATION GENERATOR (In case local image files aren't in same folder)
+    // ============================================================================
+    function createFallbackIllustration(type) {
+      const c = document.createElement('canvas');
+      c.width = 540;
+      c.height = 780;
+      const ctx = c.getContext('2d');
+
+      if (type === 1) {
+        // Fallback 1: Messenger Chat Exchanging Phone Numbers (29/8/2022)
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, c.width, c.height);
+
+        // Top Bar
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, c.width, 76);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 24px Quicksand, sans-serif';
+        ctx.fillText('‹   Lê', 28, 48);
+
+        const drawBubble = (x, y, w, h, text, isRight) => {
+          ctx.fillStyle = isRight ? '#f5b400' : '#f1f5f9';
+          ctx.beginPath();
+          ctx.roundRect(x, y, w, h, 22);
+          ctx.fill();
+          ctx.fillStyle = '#111827';
+          ctx.font = '600 20px Quicksand, sans-serif';
+          ctx.fillText(text, x + 20, y + 32);
+        };
+
+        drawBubble(330, 105, 175, 50, 'xin loi :(', true);
+        drawBubble(295, 165, 210, 50, 'anh ngủ đi ạ', true);
+        drawBubble(30, 225, 110, 50, '=)))))', false);
+        drawBubble(230, 290, 275, 50, 'em 7h55 dậy đây như', true);
+        drawBubble(315, 350, 190, 50, '0963642355', true);
+        drawBubble(175, 410, 330, 50, 'deadline add fr trước 2h pm', true);
+        drawBubble(320, 470, 185, 50, 'nhầm 2h am', true);
+
+        drawBubble(30, 540, 180, 52, 'Okkk', false);
+        drawBubble(30, 600, 230, 50, 'T vượt chỉ tiêu 3p', false);
+        drawBubble(30, 658, 195, 50, '0335125309', false);
+        drawBubble(30, 716, 250, 50, 'Đó sdt t 🙂', false);
+      } else if (type === 2) {
+        // Fallback 2: Holding Cute Minion Playing Guitar Toy (1/9/2022)
+        const grad = ctx.createLinearGradient(0, 0, 0, c.height);
+        grad.addColorStop(0, '#dff6ff');
+        grad.addColorStop(1, '#bae6fd');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, c.width, c.height);
+
+        // Cafe arch window
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(120, 260, 180, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cute Hand silhouette
+        ctx.fillStyle = '#f5d0c5';
+        ctx.beginPath();
+        ctx.roundRect(150, 350, 220, 280, 80);
+        ctx.fill();
+
+        // Minion Body (Yellow)
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.roundRect(205, 180, 130, 175, 65);
+        ctx.fill();
+
+        // Blue Overalls
+        ctx.fillStyle = '#0284c7';
+        ctx.beginPath();
+        ctx.roundRect(205, 285, 130, 75, 35);
+        ctx.fill();
+
+        // Goggle Strap & Single Eye
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(205, 215, 130, 16);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.arc(275, 223, 34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(275, 223, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#451a03';
+        ctx.beginPath();
+        ctx.arc(275, 223, 9, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Guitar
+        ctx.save();
+        ctx.translate(275, 295);
+        ctx.rotate(-0.25);
+        ctx.fillStyle = '#d97706';
+        ctx.beginPath();
+        ctx.ellipse(-20, 0, 42, 28, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(15, -7, 85, 14);
+        ctx.restore();
+
+        ctx.fillStyle = '#0369a1';
+        ctx.font = 'bold 24px Quicksand, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🎸 Minion nhỏ dễ thương 💛', c.width / 2, 710);
+      } else {
+        // Fallback 3: Two Shadows by Lakeside Making Peace Sign (14/9/2022)
+        const nightGrad = ctx.createLinearGradient(0, 0, 0, 300);
+        nightGrad.addColorStop(0, '#0f172a');
+        nightGrad.addColorStop(1, '#1e293b');
+        ctx.fillStyle = nightGrad;
+        ctx.fillRect(0, 0, c.width, 280);
+
+        // White Bridge Railing Reflections
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 3;
+        for (let x = 20; x < c.width; x += 26) {
+          ctx.beginPath();
+          ctx.moveTo(x, 25);
+          ctx.lineTo(x, 90);
+          ctx.stroke();
+        }
+
+        // Brick Pavement
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(0, 260, c.width, c.height - 260);
+
+        // Grass Strip & Green Bollard Light
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath();
+        ctx.moveTo(0, 330);
+        ctx.lineTo(c.width, 210);
+        ctx.lineTo(c.width, 260);
+        ctx.lineTo(0, 375);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#22c55e';
+        ctx.fillRect(340, 195, 36, 78);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(338, 175, 40, 24);
+
+        // Couple Merged Shadow on Pavement with Peace Sign
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+        ctx.beginPath();
+        ctx.arc(265, 375, 38, 0, Math.PI * 2);
+        ctx.arc(295, 395, 35, 0, Math.PI * 2);
+        ctx.moveTo(155, 780);
+        ctx.lineTo(205, 430);
+        ctx.lineTo(340, 435);
+        ctx.lineTo(415, 780);
+        ctx.closePath();
+        ctx.fill();
+
+        // Shadow Arm + V Peace Sign
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.82)';
+        ctx.lineWidth = 22;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(330, 470);
+        ctx.lineTo(395, 505);
+        ctx.lineTo(378, 435);
+        ctx.stroke();
+
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(374, 435);
+        ctx.lineTo(364, 405);
+        ctx.moveTo(382, 435);
+        ctx.lineTo(388, 404);
+        ctx.stroke();
+      }
+      return c.toDataURL('image/png');
+    }
+
+    // ============================================================================
+    // 2. MILESTONES DATA (load từ milestones.json; fallback canvas nếu thiếu ảnh)
+    // ============================================================================
+    let milestones = [
+      {
+        date: "29/8/2022",
+        caption: "Lần đầu cho nhau sđt",
+        imageSrc: "image_a141a0.jpg",
+        fallbackSrc: createFallbackIllustration(1)
+      },
+      {
+        date: "1/9/2022",
+        caption: "Lần đầu em gửi ảnh",
+        imageSrc: "image_a14221.jpg",
+        fallbackSrc: createFallbackIllustration(2)
+      },
+      {
+        date: "14/9/2022",
+        caption: "Bắt đầu bên nhau",
+        imageSrc: "image_a1457f.jpg",
+        fallbackSrc: createFallbackIllustration(3)
+      }
+    ];
+
+    function withFallback(list) {
+      return (list || []).map((m, i) => ({
+        date: m.date || `Mốc ${i + 1}`,
+        caption: m.caption || "",
+        imageSrc: m.imageSrc || "",
+        fallbackSrc: m.fallbackSrc || createFallbackIllustration((i % 3) + 1)
+      }));
+    }
+
+    async function loadMilestonesFromSource() {
+      try {
+        const res = await fetch("milestones.json", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data) && data.length) {
+          milestones = withFallback(data);
+        }
+      } catch (err) {
+        console.warn("Không load được milestones.json, dùng mặc định.", err);
+      }
+    }
+
+    // ============================================================================
+    // 3. SOUND FX + BGM từ file MP3 Doraemon (loop xuyên suốt)
+    // ============================================================================
+    const BGM_SRC = 'nhac_chuong_doraemon-www_tiengdong_com.mp3';
+
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+        this.sfxBus = null;
+        this.bgm = null;
+        this.bgmWanted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          this.ctx = new AudioCtx();
+          this.sfxBus = this.ctx.createGain();
+          this.sfxBus.gain.value = 1;
+          this.sfxBus.connect(this.ctx.destination);
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+
+        if (!this.bgm) {
+          this.bgm = new Audio(BGM_SRC);
+          this.bgm.loop = true;
+          this.bgm.preload = 'auto';
+          this.bgm.volume = 0.55;
+        }
+      }
+
+      _tone(freq, start, dur, type, vol, bus, slideTo) {
+        if (!this.ctx || !freq) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), start + dur);
+        }
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, vol), start + 0.018);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        osc.connect(gain);
+        gain.connect(bus || this.sfxBus);
+        osc.start(start);
+        osc.stop(start + dur + 0.02);
+      }
+
+      playBell() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [1046.5, 1318.5, 1567.98].forEach((freq, idx) => {
+          this._tone(freq, now + idx * 0.08, 0.45, 'sine', 0.14, this.sfxBus);
+        });
+      }
+
+      playWarp() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        this._tone(220, now, 1.15, 'triangle', 0.11, this.sfxBus, 880);
+      }
+
+      playArrival() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          this._tone(freq, now + i * 0.07, 0.55, 'sine', 0.1, this.sfxBus);
+        });
+      }
+
+      playFinaleMelody() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const notes = [523.25, 659.25, 783.99, 1046.5, 987.77, 1046.5, 1318.5];
+        const times = [0, 0.16, 0.32, 0.5, 0.72, 0.9, 1.15];
+        const now = this.ctx.currentTime;
+        notes.forEach((freq, i) => {
+          this._tone(freq, now + times[i], 0.75, 'sine', 0.12, this.sfxBus);
+        });
+      }
+
+      stopBgm(hard = false) {
+        this.bgmWanted = false;
+        if (!this.bgm) return;
+        try {
+          this.bgm.pause();
+          if (hard) this.bgm.currentTime = 0;
+        } catch (_) { /* ignore */ }
+      }
+
+      setBgm(mode) {
+        // mode 'off' = tắt; mọi mode khác = loop file MP3 Doraemon
+        if (!mode || mode === 'off') {
+          this.stopBgm(false);
+          return;
+        }
+        this.bgmWanted = true;
+        if (!this.enabled) return;
+        this.init();
+        if (!this.bgm) return;
+
+        const play = () => {
+          const p = this.bgm.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        };
+
+        if (this.bgm.readyState >= 2) {
+          play();
+        } else {
+          this.bgm.addEventListener('canplay', play, { once: true });
+          this.bgm.load();
+        }
+      }
+    }
+    const sfx = new SoundFX();
+
+    // ============================================================================
+    // 4. ULTRA-SMOOTH CHIBI THREE.JS SCENE, DORAEMON & TIME MACHINE
+    // ============================================================================
+    let scene, camera, renderer, clock;
+    let tunnelMesh, tunnelTexture, tunnelCurve;
+    let worldShipGroup, machineGroup, doraemonGroup;
+    let doraRightArmPivot, doraLeftArmPivot, doraHeadGroup, doraHeadMesh, doraTailPivot;
+    let doraLeftFoot, doraRightFoot;
+    let doraFaceTextures = {};
+    let currentFaceMode = 'normal';
+    let blinkTimer = 0;
+    let isBlinking = false;
+
+    let controlLeverPivot, secondaryLeverPivot, beaconSpinner, beaconLightMesh;
+    let hoverRing1, hoverRing2;
+    let consoleScreenCtx, consoleScreenTex;
+    let floatingClocks = [];
+    let warpParticles;
+    let heartMeshes = [];
+
+    // Journey State Machine
+    const STATE = {
+      IDLE_START: 'IDLE_START',
+      BOARDING: 'BOARDING',
+      FLYING: 'FLYING',
+      SHOWING_PHOTO: 'SHOWING_PHOTO',
+      FINALE_APPROACH: 'FINALE_APPROACH',
+      FINALE_WAVE: 'FINALE_WAVE'
+    };
+
+    // Một bed nhạc "photo" sôi động cute chạy xuyên suốt từ đầu → cuối
+    function syncBgmToState(_state) {
+      sfx.setBgm('photo');
+    }
+
+    let currentState = STATE.IDLE_START;
+    let stateTimer = 0;
+    let currentMilestoneIdx = 0;
+    let tunnelProgress = 0;
+    let tunnelSpeed = 0.008;
+    let targetTunnelSpeed = 0.008;
+    let targetFov = 56;
+
+    // Interactive User Camera Orbit Offset
+    let isDragging = false;
+    let prevPointer = { x: 0, y: 0 };
+    let userOrbit = { x: 0, y: 0 };
+
+    const camLookCurrent = new THREE.Vector3();
+    const camPosDesired = new THREE.Vector3();
+    const camLookDesired = new THREE.Vector3();
+
+    // Helper: Apply sRGB color encoding cleanly across Three.js versions
+    function applySRGB(tex) {
+      if ('SRGBColorSpace' in THREE) {
+        tex.colorSpace = THREE.SRGBColorSpace;
+      } else if ('sRGBEncoding' in THREE) {
+        tex.encoding = THREE.sRGBEncoding;
+      }
+      if (renderer && renderer.capabilities) {
+        tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      }
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    // Helper: Cross-browser 2D Canvas rounded rectangle path
+    function pathRoundRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    // Helper: Ultra-smooth Capsule Geometry via LatheGeometry (r128 compatible, zero seams!)
+    function createSmoothCapsule(radius, length, capSegments = 28, radialSegments = 56) {
+      const pts = [];
+      const halfLen = length * 0.5;
+      // Bottom hemisphere (-PI/2 to 0)
+      for (let i = 0; i <= capSegments; i++) {
+        const a = -Math.PI / 2 + (i / capSegments) * (Math.PI / 2);
+        pts.push(new THREE.Vector2(Math.cos(a) * radius, -halfLen + Math.sin(a) * radius));
+      }
+      // Top hemisphere (0 to PI/2)
+      for (let i = 1; i <= capSegments; i++) {
+        const a = (i / capSegments) * (Math.PI / 2);
+        pts.push(new THREE.Vector2(Math.cos(a) * radius, halfLen + Math.sin(a) * radius));
+      }
+      const geo = new THREE.LatheGeometry(pts, radialSegments);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // Helper: Rounded Rectangle THREE.Shape for ultra-smooth ExtrudeGeometry bevels
+    function createRoundedRectShape(width, height, radius) {
+      const shape = new THREE.Shape();
+      const x = -width / 2;
+      const y = -height / 2;
+      const r = Math.min(radius, width / 2, height / 2);
+      shape.moveTo(x + r, y);
+      shape.lineTo(x + width - r, y);
+      shape.absarc(x + width - r, y + r, r, -Math.PI / 2, 0, false);
+      shape.lineTo(x + width, y + height - r);
+      shape.absarc(x + width - r, y + height - r, r, 0, Math.PI / 2, false);
+      shape.lineTo(x + r, y + height);
+      shape.absarc(x + r, y + height - r, r, Math.PI / 2, Math.PI, false);
+      shape.lineTo(x, y + r);
+      shape.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5, false);
+      return shape;
+    }
+
+    // Soft Glossy Pop-Mart / Stand-By-Me Vinyl Material Helper
+    function createVinylMaterial(hexColor, opts = {}) {
+      return new THREE.MeshPhysicalMaterial({
+        color: hexColor,
+        roughness: opts.roughness !== undefined ? opts.roughness : 0.3,
+        metalness: opts.metalness !== undefined ? opts.metalness : 0.02,
+        clearcoat: opts.clearcoat !== undefined ? opts.clearcoat : 0.32,
+        clearcoatRoughness: opts.clearcoatRoughness !== undefined ? opts.clearcoatRoughness : 0.28,
+        emissive: opts.emissive !== undefined ? opts.emissive : 0x000000,
+        emissiveIntensity: opts.emissiveIntensity !== undefined ? opts.emissiveIntensity : 0
+      });
+    }
+
+    // Create Dreamy Pastel-Vibrant Anime Time Tunnel Texture
+    function createTimeTunnelTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 1024;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 1024, 1024);
+      grad.addColorStop(0.0, '#0c2461');
+      grad.addColorStop(0.22, '#0ea5e9');
+      grad.addColorStop(0.48, '#8b5cf6');
+      grad.addColorStop(0.74, '#f472b6');
+      grad.addColorStop(1.0, '#0c2461');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1024, 1024);
+
+      // Silky Pastel Space-Time Aurora Ribbons
+      const ribbonColors = [
+        'rgba(125, 211, 252, 0.52)',
+        'rgba(249, 168, 212, 0.48)',
+        'rgba(253, 230, 138, 0.42)',
+        'rgba(196, 181, 253, 0.46)'
+      ];
+      for (let i = 0; i < 36; i++) {
+        ctx.strokeStyle = ribbonColors[i % ribbonColors.length];
+        ctx.lineWidth = 6 + (i % 5) * 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        const yBase = (i / 36) * 1024;
+        for (let x = 0; x <= 1024; x += 24) {
+          const y = (yBase + Math.sin((x / 1024) * Math.PI * 4 + i * 0.7) * 44 + 1024) % 1024;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      // Soft Starlight Warp Streaks & Sparkle Dots
+      for (let i = 0; i < 110; i++) {
+        const x = Math.random() * 1024;
+        const y = Math.random() * 1024;
+        const len = 50 + Math.random() * 130;
+        const g = ctx.createLinearGradient(x, y, x + len, y);
+        g.addColorStop(0, 'rgba(255,255,255,0)');
+        g.addColorStop(0.5, i % 3 === 0 ? 'rgba(254, 240, 138, 0.85)' : 'rgba(255, 255, 255, 0.8)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.strokeStyle = g;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + len, y);
+        ctx.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(9, 3);
+      return applySRGB(tex);
+    }
+
+    // High-Res 2048x1024 Equirectangular Chibi Doraemon Face Texture (Zero Polygon Clipping!)
+    function createDoraemonFaceTexture(mode = 'normal') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 2048;
+      canvas.height = 1024;
+      const ctx = canvas.getContext('2d');
+
+      // 1. Iconic Doraemon Sky-Blue Base (#149FF5) with soft crown highlight
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, 1024);
+      bgGrad.addColorStop(0.0, '#29b2ff');
+      bgGrad.addColorStop(0.5, '#149FF5');
+      bgGrad.addColorStop(1.0, '#0d86d9');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, 2048, 1024);
+
+      const cx = 1024;
+      const cy = 530;
+
+      // 2. Smooth Rounded Chibi White Face Patch
+      ctx.save();
+      ctx.shadowColor = 'rgba(7, 89, 133, 0.22)';
+      ctx.shadowBlur = 16;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 48, 315, 255, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Subtle clean sky-blue rim line around white patch
+      ctx.strokeStyle = 'rgba(12, 118, 196, 0.28)';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 48, 315, 255, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 3. Soft Airbrushed Kawaii Rosy Blush Cheeks
+      [-188, 188].forEach((offsetX) => {
+        const blushX = cx + offsetX;
+        const blushY = cy + 32;
+        const blushRadius = mode === 'joyful' ? 78 : 66;
+        const rg = ctx.createRadialGradient(blushX, blushY, 6, blushX, blushY, blushRadius);
+        rg.addColorStop(0, mode === 'joyful' ? 'rgba(255, 105, 150, 0.58)' : 'rgba(255, 120, 160, 0.44)');
+        rg.addColorStop(0.6, 'rgba(255, 145, 178, 0.2)');
+        rg.addColorStop(1, 'rgba(255, 145, 178, 0)');
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.arc(blushX, blushY, blushRadius, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 4. Large Glossy Oval Eyes Touching at Center Top
+      const eyeW = 74;
+      const eyeH = 94;
+      const eyeY = cy - 96;
+
+      [-eyeW + 2, eyeW - 2].forEach((ox, idx) => {
+        const ex = cx + ox;
+        // White oval eye base (extends nicely onto blue forehead!)
+        ctx.save();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 8.5;
+        ctx.beginPath();
+        ctx.ellipse(ex, eyeY, eyeW, eyeH, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        if (mode === 'normal') {
+          // Cute inward-gazing glossy chibi pupils
+          const px = idx === 0 ? ex + 20 : ex - 20;
+          const py = eyeY + 8;
+
+          // Deep warm-black pupil oval
+          ctx.fillStyle = '#171923';
+          ctx.beginPath();
+          ctx.ellipse(px, py, 26, 37, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Soft sky-blue lower iris crescent inside pupil
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.ellipse(px, py + 17, 17, 12, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Dark core center
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.ellipse(px, py + 2, 15, 21, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Big sparkling top catchlight
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.ellipse(px - 7, py - 14, 10, 12, -0.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Tiny secondary bottom-right star sparkle
+          ctx.beginPath();
+          ctx.arc(px + 9, py + 14, 4.8, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (mode === 'blink') {
+          // Gentle peaceful downward closed eye arc
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 10;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(ex, eyeY - 6, 40, 0.2 * Math.PI, 0.8 * Math.PI, false);
+          ctx.stroke();
+        } else if (mode === 'joyful') {
+          // Super cute happy squinting '^' anime eye arc!
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 11;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(ex, eyeY + 28, 42, 1.18 * Math.PI, 1.82 * Math.PI, false);
+          ctx.stroke();
+        }
+        ctx.restore();
+      });
+
+      // 5. Clean Vertical Philtrum Line Below 3D Nose Position
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 10);
+      ctx.lineTo(cx, cy + 78);
+      ctx.stroke();
+
+      // 6. Three Gently Curved Whiskers on Each Side
+      [-1, 1].forEach((dir) => {
+        [-1, 0, 1].forEach((row) => {
+          const startX = cx + dir * 82;
+          const startY = cy + 4 + row * 34;
+          const ctrlX = cx + dir * 168;
+          const ctrlY = startY + row * 8 - 8;
+          const endX = cx + dir * 255;
+          const endY = startY + row * 24 - 2;
+
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 7.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(startX, startY);
+          ctx.quadraticCurveTo(ctrlX, ctrlY, endX, endY);
+          ctx.stroke();
+        });
+      });
+
+      // 7. Adorable Chibi Smile with Warm Coral Interior & Cute Pink Tongue
+      const mouthTopY = cy + 78;
+      const mouthWidth = mode === 'joyful' ? 156 : 132;
+      const mouthDepth = mode === 'joyful' ? 142 : 112;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(cx - mouthWidth, mouthTopY - 8);
+      ctx.quadraticCurveTo(cx, mouthTopY + 24, cx + mouthWidth, mouthTopY - 8);
+      ctx.bezierCurveTo(
+        cx + mouthWidth * 0.85, mouthTopY + mouthDepth,
+        cx - mouthWidth * 0.85, mouthTopY + mouthDepth,
+        cx - mouthWidth, mouthTopY - 8
+      );
+      ctx.closePath();
+
+      // Warm coral-red mouth fill
+      const mouthGrad = ctx.createLinearGradient(0, mouthTopY, 0, mouthTopY + mouthDepth);
+      mouthGrad.addColorStop(0, '#d92648');
+      mouthGrad.addColorStop(1, '#ff4d6d');
+      ctx.fillStyle = mouthGrad;
+      ctx.fill();
+
+      // Clip cute heart/oval pink tongue inside mouth
+      ctx.clip();
+      ctx.fillStyle = '#ff8fab';
+      ctx.beginPath();
+      ctx.ellipse(cx, mouthTopY + mouthDepth * 0.72, mouthWidth * 0.56, mouthDepth * 0.42, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Crisp dark outline around smile + cute dimple corners
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 8.5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - mouthWidth, mouthTopY - 8);
+      ctx.quadraticCurveTo(cx, mouthTopY + 24, cx + mouthWidth, mouthTopY - 8);
+      ctx.bezierCurveTo(
+        cx + mouthWidth * 0.85, mouthTopY + mouthDepth,
+        cx - mouthWidth * 0.85, mouthTopY + mouthDepth,
+        cx - mouthWidth, mouthTopY - 8
+      );
+      ctx.stroke();
+
+      // Cute cheek smile dimples
+      [-1, 1].forEach((dir) => {
+        ctx.beginPath();
+        ctx.arc(cx + dir * (mouthWidth + 8), mouthTopY - 12, 14, dir > 0 ? -0.9 : 2.2, dir > 0 ? 0.6 : 3.9);
+        ctx.stroke();
+      });
+
+      return applySRGB(new THREE.CanvasTexture(canvas));
+    }
+
+    // High-Res 1024x512 Seamless Torso Belly + 4D Magic Pocket Texture
+    function createDoraemonBodyTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#149FF5';
+      ctx.fillRect(0, 0, 1024, 512);
+
+      const cx = 512;
+      const cy = 266;
+
+      // Smooth White Round Belly Patch
+      ctx.save();
+      ctx.shadowColor = 'rgba(7, 89, 133, 0.2)';
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 145, 132, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Cute Semicircular 4D Magic Pocket on Belly
+      const pocketR = 96;
+      const pocketTopY = cy - 10;
+      ctx.save();
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 5.5;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - pocketR, pocketTopY);
+      ctx.lineTo(cx + pocketR, pocketTopY);
+      ctx.arc(cx, pocketTopY, pocketR, 0, Math.PI, false);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      return applySRGB(new THREE.CanvasTexture(canvas));
+    }
+
+    // High-Res 1024x1024 Rounded Grid Carpet Texture for Chibi Time Machine
+    function createPlatformCarpetTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 1024;
+      const ctx = canvas.getContext('2d');
+
+      // Warm Cream-Yellow Grid Background (#FFE57F)
+      ctx.fillStyle = '#FFE57F';
+      ctx.fillRect(0, 0, 1024, 1024);
+
+      // Rounded Glossy Doraemon Red Tiles (#F23847)
+      const cols = 6;
+      const rows = 8;
+      const pad = 42;
+      const gap = 18;
+      const availW = 1024 - pad * 2 - gap * (cols - 1);
+      const availH = 1024 - pad * 2 - gap * (rows - 1);
+      const tileW = availW / cols;
+      const tileH = availH / rows;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const tx = pad + c * (tileW + gap);
+          const ty = pad + r * (tileH + gap);
+
+          const tGrad = ctx.createLinearGradient(tx, ty, tx, ty + tileH);
+          tGrad.addColorStop(0, '#ff4d5e');
+          tGrad.addColorStop(1, '#e11d38');
+          ctx.fillStyle = tGrad;
+          pathRoundRect(ctx, tx, ty, tileW, tileH, 20);
+          ctx.fill();
+
+          // Soft glossy top inner highlight on each tile
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+          pathRoundRect(ctx, tx + 8, ty + 6, tileW - 16, tileH * 0.32, 10);
+          ctx.fill();
+        }
+      }
+
+      // Soft Gold Outer Frame
+      ctx.strokeStyle = '#ffd154';
+      ctx.lineWidth = 28;
+      pathRoundRect(ctx, 18, 18, 988, 988, 72);
+      ctx.stroke();
+
+      return applySRGB(new THREE.CanvasTexture(canvas));
+    }
+
+    // Dynamic Mini Holographic Screen Updater on the Time Machine Console
+    function updateConsoleScreen(statusTitle, mainText, accentHex = '#38bdf8') {
+      if (!consoleScreenCtx || !consoleScreenTex) return;
+      const ctx = consoleScreenCtx;
+      ctx.fillStyle = '#0b192c';
+      ctx.fillRect(0, 0, 512, 256);
+
+      // Subtle sci-fi grid lines
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+      ctx.lineWidth = 2;
+      for (let x = 0; x < 512; x += 32) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke();
+      }
+      for (let y = 0; y < 256; y += 32) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+      }
+
+      // Glowing rounded inner border
+      ctx.strokeStyle = accentHex;
+      ctx.lineWidth = 8;
+      pathRoundRect(ctx, 14, 14, 484, 228, 28);
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#bae6fd';
+      ctx.font = '700 28px Quicksand, sans-serif';
+      ctx.fillText(statusTitle, 256, 86);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 46px "Baloo 2", Quicksand, sans-serif';
+      ctx.fillText(mainText, 256, 168);
+
+      consoleScreenTex.needsUpdate = true;
+    }
+
+    // Build Prettier, Ultra-Smooth Bevelled Chibi Time Machine
+    function buildTimeMachine() {
+      const group = new THREE.Group();
+
+      const creamRimMat = createVinylMaterial(0xfff6dc, { roughness: 0.25, clearcoat: 0.55 });
+      const goldTrimMat = createVinylMaterial(0xffd452, { roughness: 0.22, metalness: 0.35, clearcoat: 0.6 });
+      const silverRailMat = createVinylMaterial(0xf1f5f9, { roughness: 0.18, metalness: 0.45, clearcoat: 0.7 });
+      const skyAccentMat = createVinylMaterial(0x22b8ff, { roughness: 0.24, clearcoat: 0.55 });
+      const coralSeatMat = createVinylMaterial(0xff4769, { roughness: 0.32, clearcoat: 0.35 });
+      const butterSeatMat = createVinylMaterial(0xffe066, { roughness: 0.3, clearcoat: 0.35 });
+
+      // 1. Rounded Bevelled Flying Carpet Platform Body
+      const baseShape = createRoundedRectShape(3.45, 4.5, 0.52);
+      const baseExtrude = new THREE.ExtrudeGeometry(baseShape, {
+        depth: 0.14,
+        bevelEnabled: true,
+        bevelThickness: 0.1,
+        bevelSize: 0.1,
+        bevelSegments: 16,
+        curveSegments: 32
+      });
+      baseExtrude.rotateX(Math.PI / 2);
+      const platformBody = new THREE.Mesh(baseExtrude, creamRimMat);
+      platformBody.position.y = 0.08;
+      group.add(platformBody);
+
+      // Pastel-Gold Wraparound Bumper Trim Ring
+      const trimShape = createRoundedRectShape(3.56, 4.6, 0.56);
+      const trimHole = createRoundedRectShape(3.32, 4.36, 0.48);
+      trimShape.holes.push(trimHole);
+      const trimGeo = new THREE.ExtrudeGeometry(trimShape, {
+        depth: 0.06,
+        bevelEnabled: true,
+        bevelThickness: 0.035,
+        bevelSize: 0.035,
+        bevelSegments: 10,
+        curveSegments: 32
+      });
+      trimGeo.rotateX(Math.PI / 2);
+      const trimMesh = new THREE.Mesh(trimGeo, goldTrimMat);
+      trimMesh.position.y = 0.05;
+      group.add(trimMesh);
+
+      // Crisp Top Red & Cream Rounded Grid Carpet Deck
+      const carpetTex = createPlatformCarpetTexture();
+      const deckShape = createRoundedRectShape(3.16, 4.2, 0.4);
+      const deckGeo = new THREE.ShapeGeometry(deckShape, 32);
+      // Normalize UVs 0..1 across deckShape bounds so carpetTex maps cleanly!
+      const posAttr = deckGeo.attributes.position;
+      const uvAttr = deckGeo.attributes.uv;
+      for (let i = 0; i < posAttr.count; i++) {
+        const x = posAttr.getX(i);
+        const y = posAttr.getY(i);
+        uvAttr.setXY(i, (x + 1.58) / 3.16, (y + 2.1) / 4.2);
+      }
+      deckGeo.rotateX(-Math.PI / 2);
+      const carpetMesh = new THREE.Mesh(
+        deckGeo,
+        createVinylMaterial(0xffffff, { roughness: 0.28, clearcoat: 0.45 })
+      );
+      carpetMesh.material.map = carpetTex;
+      carpetMesh.position.y = 0.185;
+      group.add(carpetMesh);
+
+      // Glowing Cyan Anti-Gravity Hover Rings Underneath
+      const cyanGlowMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      const softPinkGlowMat = new THREE.MeshBasicMaterial({ color: 0xf472b6 });
+      hoverRing1 = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.055, 24, 64), cyanGlowMat);
+      hoverRing1.rotation.x = Math.PI / 2;
+      hoverRing1.position.set(0, -0.16, -0.5);
+      group.add(hoverRing1);
+
+      hoverRing2 = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.055, 24, 64), cyanGlowMat);
+      hoverRing2.rotation.x = Math.PI / 2;
+      hoverRing2.position.set(0, -0.16, 0.85);
+      group.add(hoverRing2);
+
+      // 2. Smooth Continuous U-Shaped Tubular Guardrail + Glowing Pastel Orb Caps
+      const railCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-1.52, 0.68, -1.72),
+        new THREE.Vector3(-1.52, 0.68, 0.2),
+        new THREE.Vector3(-1.52, 0.68, 1.85),
+        new THREE.Vector3(-0.95, 0.68, 2.04),
+        new THREE.Vector3(0, 0.68, 2.06),
+        new THREE.Vector3(0.95, 0.68, 2.04),
+        new THREE.Vector3(1.52, 0.68, 1.85),
+        new THREE.Vector3(1.52, 0.68, 0.2),
+        new THREE.Vector3(1.52, 0.68, -1.72)
+      ]);
+      const railTube = new THREE.Mesh(
+        new THREE.TubeGeometry(railCurve, 96, 0.058, 24, false),
+        silverRailMat
+      );
+      group.add(railTube);
+
+      // Smooth Rounded Posts & Cute Glowing Pastel End-Caps
+      const postCoords = [
+        [-1.52, -1.72], [-1.52, 0.08], [-1.48, 1.82],
+        [0, 2.06],
+        [1.52, -1.72], [1.52, 0.08], [1.48, 1.82]
+      ];
+      postCoords.forEach(([px, pz], idx) => {
+        const post = new THREE.Mesh(createSmoothCapsule(0.055, 0.46, 16, 32), silverRailMat);
+        post.position.set(px, 0.42, pz);
+        group.add(post);
+
+        const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.028, 16, 32), goldTrimMat);
+        collarRing.rotation.x = Math.PI / 2;
+        collarRing.position.set(px, 0.21, pz);
+        group.add(collarRing);
+
+        // Front rail end-cap glowing orbs
+        if (idx === 0 || idx === 4) {
+          const orb = new THREE.Mesh(
+            new THREE.SphereGeometry(0.105, 32, 32),
+            idx === 0 ? cyanGlowMat : softPinkGlowMat
+          );
+          orb.position.set(px, 0.68, pz);
+          group.add(orb);
+        }
+      });
+
+      // 3. Plump Cozy Bevelled Seat Cushion & Rounded Backrest
+      const cushionShape = createRoundedRectShape(1.32, 1.02, 0.28);
+      const cushionGeo = new THREE.ExtrudeGeometry(cushionShape, {
+        depth: 0.2,
+        bevelEnabled: true,
+        bevelThickness: 0.09,
+        bevelSize: 0.09,
+        bevelSegments: 14,
+        curveSegments: 28
+      });
+      cushionGeo.rotateX(Math.PI / 2);
+      const seatCushion = new THREE.Mesh(cushionGeo, butterSeatMat);
+      seatCushion.position.set(0, 0.44, 0.56);
+      group.add(seatCushion);
+
+      const backrestShape = createRoundedRectShape(1.26, 0.62, 0.24);
+      const backrestGeo = new THREE.ExtrudeGeometry(backrestShape, {
+        depth: 0.14,
+        bevelEnabled: true,
+        bevelThickness: 0.08,
+        bevelSize: 0.08,
+        bevelSegments: 14,
+        curveSegments: 28
+      });
+      const seatBackrest = new THREE.Mesh(backrestGeo, coralSeatMat);
+      seatBackrest.rotation.x = -0.14;
+      seatBackrest.position.set(0, 0.78, 0.98);
+      group.add(seatBackrest);
+
+      // 4. Cute Retro-Futuristic Control Console + Dynamic Holographic Screen
+      const consoleGroup = new THREE.Group();
+      consoleGroup.position.set(0, 0.18, -1.14);
+
+      const deskShape = createRoundedRectShape(1.68, 0.88, 0.34);
+      const deskGeo = new THREE.ExtrudeGeometry(deskShape, {
+        depth: 0.58,
+        bevelEnabled: true,
+        bevelThickness: 0.1,
+        bevelSize: 0.1,
+        bevelSegments: 16,
+        curveSegments: 32
+      });
+      deskGeo.rotateX(Math.PI / 2);
+      const deskBody = new THREE.Mesh(deskGeo, creamRimMat);
+      deskBody.position.y = 0.68;
+      consoleGroup.add(deskBody);
+
+      // Sky-Blue Belly Band around Control Console
+      const bandShape = createRoundedRectShape(1.74, 0.94, 0.36);
+      const bandGeo = new THREE.ExtrudeGeometry(bandShape, {
+        depth: 0.14,
+        bevelEnabled: true,
+        bevelThickness: 0.03,
+        bevelSize: 0.03,
+        bevelSegments: 10,
+        curveSegments: 28
+      });
+      bandGeo.rotateX(Math.PI / 2);
+      const deskBand = new THREE.Mesh(bandGeo, skyAccentMat);
+      deskBand.position.y = 0.46;
+      consoleGroup.add(deskBand);
+
+      // Dynamic Mini Holographic Screen Facing Rider/Camera
+      const screenCanvas = document.createElement('canvas');
+      screenCanvas.width = 512;
+      screenCanvas.height = 256;
+      consoleScreenCtx = screenCanvas.getContext('2d');
+      consoleScreenTex = applySRGB(new THREE.CanvasTexture(screenCanvas));
+      updateConsoleScreen('TIME MACHINE', 'SẴN SÀNG ✨', '#38bdf8');
+
+      const screenFrame = new THREE.Mesh(
+        new THREE.BoxGeometry(0.86, 0.46, 0.06),
+        skyAccentMat
+      );
+      screenFrame.position.set(0, 0.98, -0.12);
+      screenFrame.rotation.x = -0.38;
+      consoleGroup.add(screenFrame);
+
+      const screenPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.78, 0.39),
+        new THREE.MeshBasicMaterial({ map: consoleScreenTex })
+      );
+      screenPlane.position.set(0, 0.985, -0.085);
+      screenPlane.rotation.x = -0.38;
+      consoleGroup.add(screenPlane);
+
+      // Glossy Candy Jelly Buttons on Console Deck
+      const jellyColors = [0xff5c8a, 0x34d399, 0xfbbf24, 0x38bdf8];
+      jellyColors.forEach((col, i) => {
+        const jellyBtn = new THREE.Mesh(
+          new THREE.SphereGeometry(0.072, 32, 32),
+          createVinylMaterial(col, { roughness: 0.08, clearcoat: 1.0, emissive: col, emissiveIntensity: 0.28 })
+        );
+        jellyBtn.scale.set(1, 0.65, 1);
+        jellyBtn.position.set(-0.56 + i * 0.17, 0.79, 0.22);
+        consoleGroup.add(jellyBtn);
+      });
+
+      // Dual Smooth Control Levers (Red Primary + Sunny-Yellow Secondary)
+      const createControlLever = (xPos, knobColor) => {
+        const pivot = new THREE.Group();
+        pivot.position.set(xPos, 0.78, 0.16);
+
+        const baseDome = new THREE.Mesh(new THREE.SphereGeometry(0.09, 28, 28), silverRailMat);
+        baseDome.scale.set(1, 0.6, 1);
+        pivot.add(baseDome);
+
+        const stalk = new THREE.Mesh(createSmoothCapsule(0.028, 0.38, 12, 24), silverRailMat);
+        stalk.position.y = 0.22;
+        pivot.add(stalk);
+
+        const knob = new THREE.Mesh(
+          new THREE.SphereGeometry(0.105, 36, 36),
+          createVinylMaterial(knobColor, { roughness: 0.08, clearcoat: 1.0 })
+        );
+        knob.position.y = 0.44;
+        pivot.add(knob);
+
+        pivot.rotation.x = 0.26;
+        return pivot;
+      };
+
+      controlLeverPivot = createControlLever(0.42, 0xff2942);
+      secondaryLeverPivot = createControlLever(0.18, 0xffd43b);
+      secondaryLeverPivot.rotation.x = 0.14;
+      consoleGroup.add(controlLeverPivot);
+      consoleGroup.add(secondaryLeverPivot);
+
+      group.add(consoleGroup);
+
+      // 5. Iconic Tall Chrome & Pastel Beacon Mast with Glass Dome & Orbiting Rings
+      const mastGroup = new THREE.Group();
+      mastGroup.position.set(-1.18, 0.18, -1.46);
+
+      const mastBase = new THREE.Mesh(createSmoothCapsule(0.18, 0.16, 18, 36), skyAccentMat);
+      mastBase.position.y = 0.12;
+      mastGroup.add(mastBase);
+
+      const mastPole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.065, 0.115, 2.25, 36),
+        goldTrimMat
+      );
+      mastPole.position.y = 1.25;
+      mastGroup.add(mastPole);
+
+      // Orbiting Golden & Sky-Blue Energy Rings
+      beaconSpinner = new THREE.Group();
+      beaconSpinner.position.y = 2.08;
+
+      const bRing1 = new THREE.Mesh(
+        new THREE.TorusGeometry(0.36, 0.036, 24, 64),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+      );
+      bRing1.rotation.x = Math.PI / 3;
+      beaconSpinner.add(bRing1);
+
+      const bRing2 = new THREE.Mesh(
+        new THREE.TorusGeometry(0.28, 0.032, 24, 64),
+        new THREE.MeshBasicMaterial({ color: 0xff85b3 })
+      );
+      bRing2.rotation.y = Math.PI / 3;
+      beaconSpinner.add(bRing2);
+      mastGroup.add(beaconSpinner);
+
+      // Glowing Inner Star Core + Translucent Glossy Glass Dome
+      beaconLightMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.16, 36, 36),
+        new THREE.MeshBasicMaterial({ color: 0xfff08a })
+      );
+      beaconLightMesh.position.y = 2.48;
+      mastGroup.add(beaconLightMesh);
+
+      const glassDome = new THREE.Mesh(
+        new THREE.SphereGeometry(0.27, 48, 48),
+        new THREE.MeshPhysicalMaterial({
+          color: 0xe0f2fe,
+          transparent: true,
+          opacity: 0.42,
+          roughness: 0.05,
+          metalness: 0.05,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.05
+        })
+      );
+      glassDome.position.y = 2.48;
+      mastGroup.add(glassDome);
+
+      const domeCollar = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.04, 20, 48), goldTrimMat);
+      domeCollar.rotation.x = Math.PI / 2;
+      domeCollar.position.y = 2.32;
+      mastGroup.add(domeCollar);
+
+      const beaconPointLight = new THREE.PointLight(0x7dd3fc, 1.2, 9);
+      beaconPointLight.position.y = 2.5;
+      mastGroup.add(beaconPointLight);
+
+      group.add(mastGroup);
+
+      // 6. Sleek Pill-Shaped Side Stabilizer Thruster Pods + Glowing Halo Rings
+      [-1.78, 1.78].forEach((sx) => {
+        const podGroup = new THREE.Group();
+        podGroup.position.set(sx, 0.14, 1.15);
+
+        const strut = new THREE.Mesh(createSmoothCapsule(0.05, 0.24, 12, 24), silverRailMat);
+        strut.rotation.z = Math.PI / 2;
+        strut.position.x = sx > 0 ? -0.14 : 0.14;
+        podGroup.add(strut);
+
+        const podBody = new THREE.Mesh(createSmoothCapsule(0.2, 0.72, 24, 48), creamRimMat);
+        podBody.rotation.x = Math.PI / 2;
+        podGroup.add(podBody);
+
+        const podBand = new THREE.Mesh(new THREE.TorusGeometry(0.205, 0.032, 20, 48), skyAccentMat);
+        podGroup.add(podBand);
+
+        const haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.03, 20, 48), cyanGlowMat);
+        haloRing.position.z = 0.56;
+        podGroup.add(haloRing);
+
+        const plasmaCore = new THREE.Mesh(
+          new THREE.SphereGeometry(0.15, 28, 28),
+          new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.88 })
+        );
+        plasmaCore.scale.set(1, 1, 1.6);
+        plasmaCore.position.z = 0.58;
+        podGroup.add(plasmaCore);
+
+        group.add(podGroup);
+      });
+
+      return group;
+    }
+
+    // Build Ultra-Cute, Ultra-Smooth Chibi 3D Doraemon ("Stand By Me" / Pop Mart Style)
+    function buildDoraemon() {
+      const dora = new THREE.Group();
+
+      // Pre-generate crisp high-res facial expressions & body pocket textures
+      doraFaceTextures = {
+        normal: createDoraemonFaceTexture('normal'),
+        blink: createDoraemonFaceTexture('blink'),
+        joyful: createDoraemonFaceTexture('joyful')
+      };
+      const bodyTex = createDoraemonBodyTexture();
+
+      const doraBlueMat = createVinylMaterial(0x149FF5, { roughness: 0.3, clearcoat: 0.32, clearcoatRoughness: 0.3 });
+      const doraWhiteMat = createVinylMaterial(0xFFFFFF, { roughness: 0.28, clearcoat: 0.3, clearcoatRoughness: 0.28 });
+      const doraCherryMat = createVinylMaterial(0xFF2442, { roughness: 0.08, clearcoat: 1.0, clearcoatRoughness: 0.06 });
+      const doraCollarMat = createVinylMaterial(0xF5223B, { roughness: 0.22, clearcoat: 0.65 });
+      const doraGoldMat = createVinylMaterial(0xFFD43B, { roughness: 0.2, metalness: 0.55, clearcoat: 0.8 });
+      const doraDarkSlotMat = new THREE.MeshBasicMaterial({ color: 0x3b2314 });
+
+      // 1. Stubby Chibi Legs + Plump Snow-White Mochi Feet
+      const createFootGroup = (fx) => {
+        const fg = new THREE.Group();
+        fg.position.set(fx, 0.14, -0.04);
+
+        const legStub = new THREE.Mesh(createSmoothCapsule(0.19, 0.16, 20, 40), doraBlueMat);
+        legStub.position.set(0, 0.15, 0.04);
+        fg.add(legStub);
+
+        const mochiFoot = new THREE.Mesh(new THREE.SphereGeometry(0.245, 48, 48), doraWhiteMat);
+        mochiFoot.scale.set(1.04, 0.56, 1.34);
+        fg.add(mochiFoot);
+        return fg;
+      };
+      doraRightFoot = createFootGroup(-0.27);
+      doraLeftFoot = createFootGroup(0.27);
+      dora.add(doraRightFoot);
+      dora.add(doraLeftFoot);
+
+      // 2. Plump Bean Torso with Seamless White Belly & 4D Magic Pocket Texture
+      const torsoMat = createVinylMaterial(0xffffff, { roughness: 0.3, clearcoat: 0.32, clearcoatRoughness: 0.3 });
+      torsoMat.map = bodyTex;
+      const torso = new THREE.Mesh(new THREE.SphereGeometry(0.56, 64, 64), torsoMat);
+      torso.scale.set(0.98, 0.89, 0.92);
+      // Rotate +PI/2 around Y so equirectangular center (u=0.5) faces directly forward (-Z)!
+      torso.rotation.y = Math.PI / 2;
+      torso.position.set(0, 0.67, 0);
+      dora.add(torso);
+
+      // Cute Wiggling Red Tail at Back
+      doraTailPivot = new THREE.Group();
+      doraTailPivot.position.set(0, 0.48, 0.48);
+
+      const tailStem = new THREE.Mesh(createSmoothCapsule(0.022, 0.12, 12, 24), doraDarkSlotMat);
+      tailStem.rotation.x = -Math.PI / 3;
+      tailStem.position.set(0, 0.04, 0.05);
+      doraTailPivot.add(tailStem);
+
+      const redTailBall = new THREE.Mesh(new THREE.SphereGeometry(0.095, 36, 36), doraCherryMat);
+      redTailBall.position.set(0, 0.09, 0.13);
+      doraTailPivot.add(redTailBall);
+      dora.add(doraTailPivot);
+
+      // 3. Smooth Crimson Collar & Detailed 3D Golden Bell
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.445, 0.068, 32, 64), doraCollarMat);
+      collar.rotation.x = Math.PI / 2;
+      collar.position.set(0, 1.08, -0.01);
+      dora.add(collar);
+
+      const bellGroup = new THREE.Group();
+      bellGroup.position.set(0, 1.02, -0.5);
+
+      const bellSphere = new THREE.Mesh(new THREE.SphereGeometry(0.132, 48, 48), doraGoldMat);
+      bellGroup.add(bellSphere);
+
+      const bellBand = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.022, 20, 48), doraGoldMat);
+      bellBand.rotation.x = Math.PI / 2;
+      bellBand.position.y = 0.015;
+      bellGroup.add(bellBand);
+
+      const bellHole = new THREE.Mesh(new THREE.SphereGeometry(0.036, 20, 20), doraDarkSlotMat);
+      bellHole.position.set(0, -0.032, -0.112);
+      bellGroup.add(bellHole);
+
+      const bellSlot = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.075, 0.03), doraDarkSlotMat);
+      bellSlot.position.set(0, -0.08, -0.098);
+      bellSlot.rotation.x = 0.35;
+      bellGroup.add(bellSlot);
+      dora.add(bellGroup);
+
+      // 4. Smooth Capsule Arms & Plump Snow-White Mochi Paws
+      const createChibiArm = (isRight) => {
+        const pivot = new THREE.Group();
+        const dir = isRight ? -1 : 1; // Facing -Z forward: Doraemon's right arm is at -X, left arm at +X
+        pivot.position.set(dir * 0.47, 0.96, -0.02);
+
+        const armCapsule = new THREE.Mesh(createSmoothCapsule(0.132, 0.28, 24, 48), doraBlueMat);
+        armCapsule.position.set(dir * 0.15, -0.13, 0);
+        armCapsule.rotation.z = dir * 0.58;
+        pivot.add(armCapsule);
+
+        const mochiPaw = new THREE.Mesh(new THREE.SphereGeometry(0.178, 48, 48), doraWhiteMat);
+        mochiPaw.position.set(dir * 0.29, -0.29, 0);
+        pivot.add(mochiPaw);
+
+        return pivot;
+      };
+
+      doraRightArmPivot = createChibiArm(true);
+      doraLeftArmPivot = createChibiArm(false);
+      dora.add(doraRightArmPivot);
+      dora.add(doraLeftArmPivot);
+
+      // 5. Oversized Cute Mochi Chibi Head + Seamless 2K Face + Glossy 3D Cherry Nose
+      doraHeadGroup = new THREE.Group();
+      doraHeadGroup.position.set(0, 1.74, 0);
+
+      const headMat = createVinylMaterial(0xffffff, { roughness: 0.28, clearcoat: 0.34, clearcoatRoughness: 0.26 });
+      headMat.map = doraFaceTextures.normal;
+
+      doraHeadMesh = new THREE.Mesh(new THREE.SphereGeometry(0.74, 64, 64), headMat);
+      doraHeadMesh.scale.set(1.11, 0.98, 1.03);
+      // Rotate +PI/2 around Y so equirectangular center (u=0.5) aligns cleanly with -Z!
+      doraHeadMesh.rotation.y = Math.PI / 2;
+      doraHeadGroup.add(doraHeadMesh);
+
+      // Glossy 3D Cherry Red Nose right below touching eyes!
+      const cherryNose = new THREE.Mesh(new THREE.SphereGeometry(0.105, 48, 48), doraCherryMat);
+      cherryNose.position.set(0, 0.035, -0.765);
+      doraHeadGroup.add(cherryNose);
+
+      dora.add(doraHeadGroup);
+      return dora;
+    }
+
+    function setDoraemonExpression(mode) {
+      if (!doraHeadMesh || currentFaceMode === mode) return;
+      currentFaceMode = mode;
+      if (doraFaceTextures[mode]) {
+        doraHeadMesh.material.map = doraFaceTextures[mode];
+        doraHeadMesh.material.needsUpdate = true;
+      }
+    }
+
+    // Build Smooth Pastel-Gold Floating Pocket Watches & Gears Inside the Time Tunnel
+    function createFloatingTunnelProps() {
+      // Crisp Clock Dial Texture
+      const dialCanvas = document.createElement('canvas');
+      dialCanvas.width = 256;
+      dialCanvas.height = 256;
+      const dCtx = dialCanvas.getContext('2d');
+      dCtx.fillStyle = '#fffbeb';
+      dCtx.fillRect(0, 0, 256, 256);
+      dCtx.strokeStyle = '#f59e0b';
+      dCtx.lineWidth = 8;
+      dCtx.beginPath();
+      dCtx.arc(128, 128, 114, 0, Math.PI * 2);
+      dCtx.stroke();
+      for (let h = 0; h < 12; h++) {
+        const a = (h / 12) * Math.PI * 2;
+        dCtx.fillStyle = h % 3 === 0 ? '#e11d48' : '#334155';
+        dCtx.beginPath();
+        dCtx.arc(128 + Math.cos(a) * 92, 128 + Math.sin(a) * 92, h % 3 === 0 ? 7 : 4.5, 0, Math.PI * 2);
+        dCtx.fill();
+      }
+      const dialTex = applySRGB(new THREE.CanvasTexture(dialCanvas));
+
+      const clockFaceMat = new THREE.MeshBasicMaterial({ map: dialTex, side: THREE.DoubleSide });
+      const clockRimMat = createVinylMaterial(0xffd452, { metalness: 0.5, roughness: 0.22, clearcoat: 0.65 });
+      const handMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+
+      for (let i = 0; i < 26; i++) {
+        const t = i / 26;
+        const propGroup = new THREE.Group();
+
+        if (i % 4 === 3) {
+          // Smooth Rounded Golden Star-Gear
+          const gearRing = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.16, 20, 48), clockRimMat);
+          propGroup.add(gearRing);
+          for (let k = 0; k < 8; k++) {
+            const tooth = new THREE.Mesh(createSmoothCapsule(0.11, 0.22, 10, 20), clockRimMat);
+            const ang = (k / 8) * Math.PI * 2;
+            tooth.position.set(Math.cos(ang) * 1.08, Math.sin(ang) * 1.08, 0);
+            tooth.rotation.z = ang - Math.PI / 2;
+            propGroup.add(tooth);
+          }
+        } else {
+          // Smooth Rounded Pocket Watch with Crown & Bow Ring
+          const rim = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.12, 24, 56), clockRimMat);
+          propGroup.add(rim);
+
+          const crownKnob = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 20), clockRimMat);
+          crownKnob.position.y = 1.24;
+          propGroup.add(crownKnob);
+
+          const bowRing = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.035, 16, 36), clockRimMat);
+          bowRing.position.y = 1.38;
+          propGroup.add(bowRing);
+
+          const face = new THREE.Mesh(new THREE.CircleGeometry(1.02, 48), clockFaceMat);
+          propGroup.add(face);
+
+          const hourHand = new THREE.Mesh(createSmoothCapsule(0.04, 0.42, 8, 16), handMat);
+          hourHand.position.y = 0.21;
+          const hourPivot = new THREE.Group();
+          hourPivot.position.z = 0.05;
+          hourPivot.add(hourHand);
+          propGroup.add(hourPivot);
+
+          const minHand = new THREE.Mesh(createSmoothCapsule(0.03, 0.68, 8, 16), handMat);
+          minHand.position.y = 0.34;
+          const minPivot = new THREE.Group();
+          minPivot.position.z = 0.07;
+          minPivot.add(minHand);
+          propGroup.add(minPivot);
+
+          propGroup.userData.hourPivot = hourPivot;
+          propGroup.userData.minPivot = minPivot;
+        }
+
+        const pt = tunnelCurve.getPointAt(t);
+        const tangent = tunnelCurve.getTangentAt(t);
+        const angleAround = i * 2.35;
+        const radiusOffset = 4.8 + (i % 3) * 0.85;
+
+        const normal = new THREE.Vector3(0, 1, 0).cross(tangent).normalize();
+        const binormal = tangent.clone().cross(normal).normalize();
+
+        const pos = pt.clone()
+          .add(normal.multiplyScalar(Math.cos(angleAround) * radiusOffset))
+          .add(binormal.multiplyScalar(Math.sin(angleAround) * radiusOffset));
+
+        propGroup.position.copy(pos);
+        propGroup.lookAt(pt);
+        propGroup.scale.setScalar(0.85 + (i % 3) * 0.22);
+        propGroup.userData.rotSpeed = (i % 2 === 0 ? 1 : -1) * (0.38 + (i % 4) * 0.22);
+
+        scene.add(propGroup);
+        floatingClocks.push(propGroup);
+      }
+    }
+
+    // Build Plump Bevelled Glossy 3D Hearts Pool for Grand Finale
+    function createFinaleHeartsPool() {
+      const x = 0, y = 0;
+      const heartShape = new THREE.Shape();
+      heartShape.moveTo(x + 0.25, y + 0.25);
+      heartShape.bezierCurveTo(x + 0.25, y + 0.25, x + 0.2, y, x, y);
+      heartShape.bezierCurveTo(x - 0.32, y, x - 0.32, y + 0.36, x - 0.32, y + 0.36);
+      heartShape.bezierCurveTo(x - 0.32, y + 0.58, x - 0.1, y + 0.79, x + 0.25, y + 0.98);
+      heartShape.bezierCurveTo(x + 0.6, y + 0.79, x + 0.82, y + 0.58, x + 0.82, y + 0.36);
+      heartShape.bezierCurveTo(x + 0.82, y + 0.36, x + 0.82, y, x + 0.5, y);
+      heartShape.bezierCurveTo(x + 0.35, y, x + 0.25, y + 0.25, x + 0.25, y + 0.25);
+
+      const heartGeo = new THREE.ExtrudeGeometry(heartShape, {
+        depth: 0.16,
+        bevelEnabled: true,
+        bevelSegments: 14,
+        steps: 1,
+        bevelSize: 0.08,
+        bevelThickness: 0.08,
+        curveSegments: 32
+      });
+      heartGeo.center();
+      heartGeo.rotateZ(Math.PI);
+
+      const colors = [0xff2e7e, 0xff6b9d, 0xf43f5e, 0xff85b3];
+
+      for (let i = 0; i < 26; i++) {
+        const col = colors[i % colors.length];
+        const mat = createVinylMaterial(col, {
+          roughness: 0.14,
+          clearcoat: 0.9,
+          emissive: col,
+          emissiveIntensity: 0.28
+        });
+        const mesh = new THREE.Mesh(heartGeo, mat);
+        const s = 0.28 + Math.random() * 0.34;
+        mesh.scale.set(s, s, s);
+        mesh.visible = false;
+        mesh.userData = {
+          angle: Math.random() * Math.PI * 2,
+          radius: 2.3 + Math.random() * 3.8,
+          yOffset: -2 + Math.random() * 5.2,
+          riseSpeed: 0.85 + Math.random() * 1.15,
+          spinSpeed: (Math.random() - 0.5) * 2.2
+        };
+        worldShipGroup.add(mesh);
+        heartMeshes.push(mesh);
+      }
+    }
+
+    function initThreeScene() {
+      const container = document.getElementById('canvas-container');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x070d26);
+      scene.fog = new THREE.FogExp2(0x0b1338, 0.011);
+
+      camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 300);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      if ('SRGBColorSpace' in THREE) {
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+      } else if ('sRGBEncoding' in THREE) {
+        renderer.outputEncoding = THREE.sRGBEncoding;
+      }
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.06;
+      container.appendChild(renderer.domElement);
+
+      clock = new THREE.Clock();
+
+      // Soft Anime / Vinyl Studio Lighting (Zero Harsh Dark Shadows!)
+      const hemiLight = new THREE.HemisphereLight(0xb8e8ff, 0xffd6e7, 1.1);
+      scene.add(hemiLight);
+
+      const mainDirLight = new THREE.DirectionalLight(0xfffaf5, 0.82);
+      mainDirLight.position.set(8, 14, 10);
+      scene.add(mainDirLight);
+
+      // 1. Dreamy Smooth Curved 3D Time Tunnel
+      const curvePoints = [];
+      const numPts = 24;
+      const loopRadius = 58;
+      for (let i = 0; i < numPts; i++) {
+        const theta = (i / numPts) * Math.PI * 2;
+        const x = Math.cos(theta) * loopRadius + Math.sin(theta * 3) * 9;
+        const y = Math.sin(theta * 2) * 11;
+        const z = Math.sin(theta) * loopRadius + Math.cos(theta * 3) * 9;
+        curvePoints.push(new THREE.Vector3(x, y, z));
+      }
+      tunnelCurve = new THREE.CatmullRomCurve3(curvePoints, true);
+
+      tunnelTexture = createTimeTunnelTexture();
+      const tubeGeo = new THREE.TubeGeometry(tunnelCurve, 240, 8.8, 48, true);
+      const tubeMat = new THREE.MeshBasicMaterial({
+        map: tunnelTexture,
+        side: THREE.BackSide,
+        transparent: true,
+        opacity: 0.94
+      });
+      tunnelMesh = new THREE.Mesh(tubeGeo, tubeMat);
+      scene.add(tunnelMesh);
+
+      // Soft Glowing Star Sprite Texture for Starfield
+      const starCanvas = document.createElement('canvas');
+      starCanvas.width = 64;
+      starCanvas.height = 64;
+      const sCtx = starCanvas.getContext('2d');
+      const sGrad = sCtx.createRadialGradient(32, 32, 2, 32, 32, 30);
+      sGrad.addColorStop(0, 'rgba(255,255,255,1)');
+      sGrad.addColorStop(0.45, 'rgba(224,242,254,0.75)');
+      sGrad.addColorStop(1, 'rgba(255,255,255,0)');
+      sCtx.fillStyle = sGrad;
+      sCtx.fillRect(0, 0, 64, 64);
+      const starSpriteTex = new THREE.CanvasTexture(starCanvas);
+
+      const starGeo = new THREE.BufferGeometry();
+      const starCount = 1800;
+      const starPos = new Float32Array(starCount * 3);
+      const starColors = new Float32Array(starCount * 3);
+      for (let i = 0; i < starCount; i++) {
+        starPos[i * 3] = (Math.random() - 0.5) * 240;
+        starPos[i * 3 + 1] = (Math.random() - 0.5) * 240;
+        starPos[i * 3 + 2] = (Math.random() - 0.5) * 240;
+
+        const pick = i % 3;
+        starColors[i * 3] = pick === 0 ? 1.0 : pick === 1 ? 0.6 : 1.0;
+        starColors[i * 3 + 1] = pick === 0 ? 0.74 : pick === 1 ? 0.9 : 0.96;
+        starColors[i * 3 + 2] = 1.0;
+      }
+      starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+      starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
+      const starMat = new THREE.PointsMaterial({
+        size: 1.35,
+        map: starSpriteTex,
+        vertexColors: true,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.92
+      });
+      warpParticles = new THREE.Points(starGeo, starMat);
+      scene.add(warpParticles);
+
+      createFloatingTunnelProps();
+
+      // 2. World Ship Group + Local Soft Pastel Key & Rim Lights
+      worldShipGroup = new THREE.Group();
+      scene.add(worldShipGroup);
+
+      // Local lights moving with Doraemon so his face & vinyl sheen glow softly everywhere!
+      const localKeyLight = new THREE.PointLight(0xffffff, 0.65, 16);
+      localKeyLight.position.set(2.2, 4.2, -3.8);
+      worldShipGroup.add(localKeyLight);
+
+      const localPinkRim = new THREE.PointLight(0xff9ecd, 0.55, 14);
+      localPinkRim.position.set(-3.5, 2.5, 3.5);
+      worldShipGroup.add(localPinkRim);
+
+      machineGroup = buildTimeMachine();
+      worldShipGroup.add(machineGroup);
+
+      doraemonGroup = buildDoraemon();
+      // At Start Screen: Doraemon floats/stands right beside the Time Machine waving hello!
+      doraemonGroup.position.set(2.45, -0.05, -0.2);
+      doraemonGroup.rotation.y = Math.PI - 0.32;
+      worldShipGroup.add(doraemonGroup);
+
+      createFinaleHeartsPool();
+
+      // Mouse & Touch Orbit Controls
+      const dom = renderer.domElement;
+      dom.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        prevPointer = { x: e.clientX, y: e.clientY };
+      });
+      window.addEventListener('mouseup', () => { isDragging = false; });
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const dx = (e.clientX - prevPointer.x) * 0.005;
+        const dy = (e.clientY - prevPointer.y) * 0.005;
+        userOrbit.x = THREE.MathUtils.clamp(userOrbit.x - dx, -0.8, 0.8);
+        userOrbit.y = THREE.MathUtils.clamp(userOrbit.y + dy, -0.45, 0.55);
+        prevPointer = { x: e.clientX, y: e.clientY };
+      });
+
+      dom.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          isDragging = true;
+          prevPointer = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }
+      }, { passive: true });
+      window.addEventListener('touchend', () => { isDragging = false; });
+      window.addEventListener('touchmove', (e) => {
+        if (!isDragging || e.touches.length !== 1) return;
+        const dx = (e.touches[0].clientX - prevPointer.x) * 0.005;
+        const dy = (e.touches[0].clientY - prevPointer.y) * 0.005;
+        userOrbit.x = THREE.MathUtils.clamp(userOrbit.x - dx, -0.8, 0.8);
+        userOrbit.y = THREE.MathUtils.clamp(userOrbit.y + dy, -0.45, 0.55);
+        prevPointer = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      }, { passive: true });
+
+      window.addEventListener('resize', onWindowResize);
+      updateShipTransformOnCurve(0, true);
+    }
+
+    function onWindowResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    // Position the Ship along the CatmullRom Tunnel Curve
+    function updateShipTransformOnCurve(progress, snapCamera = false) {
+      const u = ((progress % 1) + 1) % 1;
+      const pos = tunnelCurve.getPointAt(u);
+      const lookAheadU = ((u + 0.015) % 1);
+      const aheadPos = tunnelCurve.getPointAt(lookAheadU);
+
+      worldShipGroup.position.copy(pos);
+      const m = new THREE.Matrix4();
+      m.lookAt(pos, aheadPos, new THREE.Vector3(0, 1, 0));
+      worldShipGroup.quaternion.setFromRotationMatrix(m);
+
+      let localCamOffset;
+      let localLookTarget;
+
+      if (currentState === STATE.IDLE_START) {
+        localCamOffset = new THREE.Vector3(1.05 + userOrbit.x * 3, 2.35 + userOrbit.y * 2, -6.5);
+        localLookTarget = new THREE.Vector3(0.9, 1.12, 0.15);
+      } else if (currentState === STATE.BOARDING) {
+        localCamOffset = new THREE.Vector3(2.3 + userOrbit.x * 3, 2.55 + userOrbit.y * 2, 4.9);
+        localLookTarget = new THREE.Vector3(0.25, 1.15, -0.35);
+      } else if (currentState === STATE.FLYING) {
+        localCamOffset = new THREE.Vector3(userOrbit.x * 4.2, 2.7 + userOrbit.y * 2.2, 6.35);
+        localLookTarget = new THREE.Vector3(0, 1.2, -4.5);
+      } else if (currentState === STATE.SHOWING_PHOTO) {
+        localCamOffset = new THREE.Vector3(-2.75 + userOrbit.x * 3, 2.25 + userOrbit.y * 1.8, 5.5);
+        localLookTarget = new THREE.Vector3(0.35, 1.28, -2.2);
+      } else {
+        // Grand Finale: Smooth front close-up framing Chibi Doraemon waving & the speech bubble above!
+        localCamOffset = new THREE.Vector3(userOrbit.x * 3.0, 2.38 + userOrbit.y * 1.8, -5.65);
+        localLookTarget = new THREE.Vector3(0, 1.9, 0.05);
+      }
+
+      camPosDesired.copy(localCamOffset).applyMatrix4(worldShipGroup.matrixWorld);
+      camLookDesired.copy(localLookTarget).applyMatrix4(worldShipGroup.matrixWorld);
+
+      if (snapCamera) {
+        camera.position.copy(camPosDesired);
+        camLookCurrent.copy(camLookDesired);
+        camera.lookAt(camLookCurrent);
+      }
+    }
+
+    // ============================================================================
+    // 5. JOURNEY SEQUENCE LOGIC & UI TRANSITIONS
+    // ============================================================================
+    const startOverlay = document.getElementById('start-overlay');
+    const memoryCard = document.getElementById('memory-card');
+    const milestoneDateEl = document.getElementById('milestone-date');
+    const milestoneStepEl = document.getElementById('milestone-step');
+    const milestoneImgEl = document.getElementById('milestone-img');
+    const milestoneCaptionEl = document.getElementById('milestone-caption');
+    const milestoneProgressEl = document.getElementById('milestone-progress');
+    const hudStatusEl = document.getElementById('hud-status');
+    const hudTextEl = document.getElementById('hud-text');
+    const finaleBubble = document.getElementById('finale-bubble');
+    const finaleActions = document.getElementById('finale-actions');
+    const warpFlash = document.getElementById('warp-flash');
+
+    function setHud(text) {
+      if (!text) {
+        hudStatusEl.classList.add('hidden');
+        hudStatusEl.classList.remove('flex');
+        hudTextEl.textContent = '';
+        return;
+      }
+      hudTextEl.textContent = text;
+      hudStatusEl.classList.remove('hidden');
+      hudStatusEl.classList.add('flex');
+    }
+
+    function triggerWarpFlash() {
+      warpFlash.style.opacity = '0.52';
+      setTimeout(() => { warpFlash.style.opacity = '0'; }, 360);
+    }
+
+    function startJourney() {
+      if (currentState !== STATE.IDLE_START && currentState !== STATE.FINALE_WAVE) return;
+
+      sfx.playBell();
+      userOrbit = { x: 0, y: 0 };
+
+      startOverlay.style.opacity = '0';
+      startOverlay.style.pointerEvents = 'none';
+      finaleBubble.classList.remove('active');
+      finaleActions.style.opacity = '0';
+      finaleActions.style.pointerEvents = 'none';
+      heartMeshes.forEach((h) => { h.visible = false; });
+
+      tunnelMesh.material.opacity = 0.94;
+      scene.background = new THREE.Color(0x070d26);
+      scene.fog.color.setHex(0x0b1338);
+
+      // Reset Doraemon next to machine for joyful Boarding Hop!
+      doraemonGroup.position.set(2.45, -0.05, -0.2);
+      doraemonGroup.rotation.y = 0;
+      setDoraemonExpression('joyful');
+      updateConsoleScreen('KHỞI ĐỘNG', 'LÊN ĐƯỜNG! 🚀', '#fbbf24');
+
+      currentMilestoneIdx = 0;
+      currentState = STATE.BOARDING;
+      stateTimer = 0;
+      syncBgmToState(currentState);
+      setHud("Doraemon đang lên Cỗ Máy Thời Gian...");
+    }
+
+    function openMilestoneCard(index) {
+      const item = milestones[index];
+      if (!item) return;
+
+      sfx.playArrival();
+      milestoneDateEl.textContent = item.date;
+      milestoneStepEl.textContent = `${index + 1} / ${milestones.length}`;
+      milestoneCaptionEl.textContent = item.caption;
+      setHud(`📍 Mốc thời gian: ${item.date}`);
+      updateConsoleScreen(`KỶ NIỆM ${index + 1}/${milestones.length}`, `📍 ${item.date}`, '#f472b6');
+
+      milestoneImgEl.onerror = () => {
+        if (item.fallbackSrc && milestoneImgEl.src !== item.fallbackSrc) {
+          milestoneImgEl.src = item.fallbackSrc;
+        }
+      };
+      milestoneImgEl.src = item.imageSrc;
+
+      milestoneProgressEl.style.width = '0%';
+      memoryCard.classList.add('active');
+    }
+
+    function closeMilestoneCard() {
+      memoryCard.classList.remove('active');
+    }
+
+    // ============================================================================
+    // 6. MAIN ANIMATION LOOP (Smooth Blinking, Bouncy Chibi Poses & Finale Wave)
+    // ============================================================================
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      stateTimer += dt;
+
+      // Natural Periodic Eye Blinking when in normal expression states
+      blinkTimer += dt;
+      if (!isBlinking && blinkTimer > 3.1) {
+        isBlinking = true;
+        blinkTimer = 0;
+      } else if (isBlinking && blinkTimer > 0.16) {
+        isBlinking = false;
+        blinkTimer = 0;
+      }
+
+      // Cute Continuous Tail Wiggle
+      if (doraTailPivot) {
+        doraTailPivot.rotation.y = Math.sin(elapsed * 7.5) * 0.28;
+      }
+
+      if (currentState === STATE.IDLE_START) {
+        targetTunnelSpeed = 0.005;
+        targetFov = 55;
+        setDoraemonExpression(isBlinking ? 'blink' : 'normal');
+
+        // Cute Chibi Idle Bounce & Friendly Wave beside Time Machine
+        doraemonGroup.position.y = -0.05 + Math.sin(elapsed * 3.2) * 0.05;
+        doraRightArmPivot.rotation.set(0, 0, -2.25 + Math.sin(elapsed * 5.8) * 0.36);
+        doraLeftArmPivot.rotation.set(0, 0, 0.12 + Math.sin(elapsed * 3.2) * 0.06);
+        doraHeadGroup.rotation.z = Math.sin(elapsed * 2.2) * 0.06;
+        doraHeadGroup.rotation.y = 0;
+      }
+      else if (currentState === STATE.BOARDING) {
+        const hopDuration = 1.1;
+        if (stateTimer <= hopDuration) {
+          setDoraemonExpression('joyful');
+          const p = stateTimer / hopDuration;
+          const easeP = 1 - Math.pow(1 - p, 3);
+          doraemonGroup.position.x = THREE.MathUtils.lerp(2.45, 0, easeP);
+          doraemonGroup.position.z = THREE.MathUtils.lerp(-0.2, 0.38, easeP);
+          const jumpArc = Math.sin(p * Math.PI) * 1.38;
+          doraemonGroup.position.y = THREE.MathUtils.lerp(-0.05, 0.46, easeP) + jumpArc;
+          doraemonGroup.rotation.y = THREE.MathUtils.lerp(Math.PI - 0.32, 0, easeP);
+
+          doraRightArmPivot.rotation.set(0, 0, -1.9 * Math.sin(p * Math.PI));
+          doraLeftArmPivot.rotation.set(0, 0, 1.9 * Math.sin(p * Math.PI));
+        } else if (stateTimer <= 1.85) {
+          setDoraemonExpression(isBlinking ? 'blink' : 'normal');
+          const lp = (stateTimer - hopDuration) / 0.75;
+          doraemonGroup.position.set(0, 0.46, 0.38);
+          doraemonGroup.rotation.y = 0;
+
+          // Lean slightly forward & pull the glossy red lever!
+          doraemonGroup.rotation.x = -0.08 * Math.sin(lp * Math.PI);
+          doraLeftArmPivot.rotation.set(-0.95, 0, 0.18);
+          doraRightArmPivot.rotation.set(-0.88, 0, -0.18);
+          controlLeverPivot.rotation.x = THREE.MathUtils.lerp(0.26, -0.46, Math.min(lp * 1.45, 1));
+          secondaryLeverPivot.rotation.x = THREE.MathUtils.lerp(0.14, -0.25, Math.min(lp * 1.3, 1));
+        } else {
+          doraemonGroup.rotation.x = 0;
+          sfx.playWarp();
+          triggerWarpFlash();
+          currentState = STATE.FLYING;
+          stateTimer = 0;
+          syncBgmToState(currentState);
+          const nextDate = milestones[currentMilestoneIdx] ? milestones[currentMilestoneIdx].date : 'TƯƠNG LAI';
+          setHud(`🚀 Đang du hành tới ngày ${nextDate}...`);
+          updateConsoleScreen('DU HÀNH THỜI GIAN', `>> ${nextDate}`, '#38bdf8');
+        }
+      }
+      else if (currentState === STATE.FLYING) {
+        const flyDuration = 2.8;
+        targetTunnelSpeed = 0.052;
+        targetFov = 74;
+        setDoraemonExpression(isBlinking ? 'blink' : 'normal');
+
+        // Bouncy Chibi Steering Pose + Smooth Banking Sway
+        doraemonGroup.position.set(0, 0.46 + Math.sin(elapsed * 7.5) * 0.025, 0.38);
+        doraLeftArmPivot.rotation.set(-0.92, 0, 0.16);
+        doraRightArmPivot.rotation.set(-0.92, 0, -0.16);
+        doraHeadGroup.rotation.z = Math.sin(elapsed * 3.8) * 0.065;
+        doraHeadGroup.rotation.y = Math.sin(elapsed * 2.4) * 0.08;
+        machineGroup.rotation.z = Math.sin(elapsed * 3.2) * 0.075;
+
+        if (stateTimer >= flyDuration) {
+          if (currentMilestoneIdx < milestones.length) {
+            currentState = STATE.SHOWING_PHOTO;
+            stateTimer = 0;
+            syncBgmToState(currentState);
+            openMilestoneCard(currentMilestoneIdx);
+          } else {
+            currentState = STATE.FINALE_APPROACH;
+            stateTimer = 0;
+            syncBgmToState(currentState);
+            sfx.playWarp();
+            triggerWarpFlash();
+            setHud("💖 Trạm cuối: Tình Yêu Vĩnh Cửu");
+            updateConsoleScreen('ĐÍCH ĐẾN CUỐI CÙNG', '❤️ MÃI YÊU EM ❤️', '#ff4d6d');
+          }
+        }
+      }
+      else if (currentState === STATE.SHOWING_PHOTO) {
+        // Pause smoothly for EXACTLY 5.0 seconds per milestone photo
+        const photoDisplayDuration = 5.0;
+        targetTunnelSpeed = 0.004;
+        targetFov = 56;
+        setDoraemonExpression(stateTimer < 1.3 ? 'joyful' : (isBlinking ? 'blink' : 'normal'));
+
+        machineGroup.rotation.z = THREE.MathUtils.lerp(machineGroup.rotation.z, 0, dt * 4);
+        controlLeverPivot.rotation.x = THREE.MathUtils.lerp(controlLeverPivot.rotation.x, 0.1, dt * 4);
+        doraemonGroup.position.y = 0.46 + Math.sin(elapsed * 3.2) * 0.03;
+        doraHeadGroup.rotation.y = Math.sin(elapsed * 1.8) * 0.16;
+        doraHeadGroup.rotation.z = Math.sin(elapsed * 2.5) * 0.05;
+
+        const pct = Math.min((stateTimer / photoDisplayDuration) * 100, 100);
+        milestoneProgressEl.style.width = `${pct}%`;
+
+        if (stateTimer >= photoDisplayDuration) {
+          closeMilestoneCard();
+          currentMilestoneIdx++;
+          sfx.playWarp();
+          triggerWarpFlash();
+          controlLeverPivot.rotation.x = -0.45;
+          currentState = STATE.FLYING;
+          stateTimer = 0;
+          syncBgmToState(currentState);
+          if (currentMilestoneIdx < milestones.length) {
+            const nextDate = milestones[currentMilestoneIdx].date;
+            setHud(`🚀 Đang du hành tới ngày ${nextDate}...`);
+            updateConsoleScreen('DU HÀNH THỜI GIAN', `>> ${nextDate}`, '#38bdf8');
+          } else {
+            setHud(`✨ Đang tiến tới cuối đường hầm thời gian...`);
+            updateConsoleScreen('TƯƠNG LAI HẠNH PHÚC', '>> BÊN NHAU MÃI', '#f472b6');
+          }
+        }
+      }
+      else if (currentState === STATE.FINALE_APPROACH) {
+        targetTunnelSpeed = 0.012;
+        targetFov = 56;
+        tunnelMesh.material.opacity = THREE.MathUtils.lerp(tunnelMesh.material.opacity, 0.18, dt * 1.8);
+        scene.background = new THREE.Color(0x160b2e);
+        scene.fog.color.setHex(0x1b0e38);
+        setDoraemonExpression('joyful');
+
+        if (stateTimer >= 1.8) {
+          currentState = STATE.FINALE_WAVE;
+          stateTimer = 0;
+          syncBgmToState(currentState);
+          sfx.playFinaleMelody();
+          finaleBubble.classList.add('active');
+          heartMeshes.forEach((h) => { h.visible = true; });
+
+          setTimeout(() => {
+            if (currentState === STATE.FINALE_WAVE) {
+              finaleActions.style.opacity = '1';
+              finaleActions.style.pointerEvents = 'auto';
+            }
+          }, 1600);
+        }
+      }
+      else if (currentState === STATE.FINALE_WAVE) {
+        targetTunnelSpeed = 0.0015;
+        targetFov = 53;
+        tunnelMesh.material.opacity = THREE.MathUtils.lerp(tunnelMesh.material.opacity, 0.14, dt * 2);
+
+        // Alternate mostly joyful beaming smile with occasional sweet normal eye twinkle!
+        const joyfulCycle = (elapsed % 4.5) < 2.8;
+        setDoraemonExpression(joyfulCycle ? 'joyful' : (isBlinking ? 'blink' : 'normal'));
+
+        machineGroup.rotation.z = THREE.MathUtils.lerp(machineGroup.rotation.z, 0, dt * 4);
+        controlLeverPivot.rotation.x = THREE.MathUtils.lerp(controlLeverPivot.rotation.x, 0.24, dt * 3);
+        secondaryLeverPivot.rotation.x = THREE.MathUtils.lerp(secondaryLeverPivot.rotation.x, 0.14, dt * 3);
+
+        // Doraemon stands adorably on the Time Machine facing the viewer (-Z)
+        doraemonGroup.position.x = THREE.MathUtils.lerp(doraemonGroup.position.x, 0, dt * 4);
+        doraemonGroup.position.y = THREE.MathUtils.lerp(doraemonGroup.position.y, 0.36 + Math.sin(elapsed * 3.8) * 0.045, dt * 5);
+        doraemonGroup.position.z = THREE.MathUtils.lerp(doraemonGroup.position.z, -0.22, dt * 4);
+        doraemonGroup.rotation.y = THREE.MathUtils.lerp(doraemonGroup.rotation.y, 0, dt * 5);
+
+        // Smooth Joyful Hand Waving + Adorable Chibi Head Tilt!
+        doraRightArmPivot.rotation.x = THREE.MathUtils.lerp(doraRightArmPivot.rotation.x, 0, dt * 6);
+        doraRightArmPivot.rotation.z = -2.38 + Math.sin(elapsed * 8.2) * 0.44;
+        doraLeftArmPivot.rotation.x = THREE.MathUtils.lerp(doraLeftArmPivot.rotation.x, 0, dt * 6);
+        doraLeftArmPivot.rotation.z = 0.28 + Math.sin(elapsed * 3.8) * 0.08;
+        doraHeadGroup.rotation.z = Math.sin(elapsed * 4.1) * 0.1;
+        doraHeadGroup.rotation.y = Math.sin(elapsed * 2.05) * 0.06;
+
+        // Rising Glossy 3D Chubby Hearts
+        heartMeshes.forEach((h) => {
+          h.userData.yOffset += dt * h.userData.riseSpeed;
+          if (h.userData.yOffset > 4.6) h.userData.yOffset = -1.8;
+          const ang = h.userData.angle + elapsed * 0.42;
+          h.position.set(
+            Math.cos(ang) * h.userData.radius,
+            h.userData.yOffset,
+            Math.sin(ang) * h.userData.radius
+          );
+          h.rotation.y += dt * h.userData.spinSpeed;
+        });
+      }
+
+      // Smooth Tunnel Scroll & FOV Transitions
+      tunnelSpeed = THREE.MathUtils.lerp(tunnelSpeed, targetTunnelSpeed, dt * 3.2);
+      tunnelProgress += tunnelSpeed * dt;
+
+      tunnelTexture.offset.x -= tunnelSpeed * dt * 15;
+      tunnelTexture.offset.y += dt * 0.24;
+
+      if (Math.abs(camera.fov - targetFov) > 0.05) {
+        camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, dt * 4);
+        camera.updateProjectionMatrix();
+      }
+
+      // Gentle Hover Bobbing of Time Machine, Beacon Rings & Anti-Gravity Hover Rings
+      machineGroup.position.y = Math.sin(elapsed * 2.8) * 0.085;
+      beaconSpinner.rotation.y += dt * (2.6 + tunnelSpeed * 55);
+      beaconSpinner.rotation.x += dt * 1.5;
+      const pulse = 0.9 + Math.sin(elapsed * 7) * 0.16;
+      beaconLightMesh.scale.setScalar(pulse);
+      if (hoverRing1 && hoverRing2) {
+        const hoverScale = 0.96 + Math.sin(elapsed * 6) * 0.06;
+        hoverRing1.scale.setScalar(hoverScale);
+        hoverRing2.scale.setScalar(hoverScale);
+      }
+
+      // Spin Floating Pocket Watches & Gears
+      floatingClocks.forEach((prop) => {
+        prop.rotation.z += dt * prop.userData.rotSpeed * (1 + tunnelSpeed * 22);
+        if (prop.userData.hourPivot) {
+          prop.userData.hourPivot.rotation.z -= dt * 1.8;
+          prop.userData.minPivot.rotation.z -= dt * 7.5;
+        }
+      });
+
+      updateShipTransformOnCurve(tunnelProgress, false);
+      camera.position.lerp(camPosDesired, Math.min(1, dt * 4.5));
+      camLookCurrent.lerp(camLookDesired, Math.min(1, dt * 5.5));
+      camera.lookAt(camLookCurrent);
+
+      renderer.render(scene, camera);
+    }
+
+    // ============================================================================
+    // 7. INITIALIZATION & UI EVENT LISTENERS
+    // ============================================================================
+    window.onload = async function () {
+      await loadMilestonesFromSource();
+      initThreeScene();
+      animate();
+
+      const ensureBgm = () => {
+        sfx.enabled = true;
+        sfx.init();
+        syncBgmToState(currentState);
+      };
+
+      document.getElementById('btn-start-journey').addEventListener('click', () => {
+        ensureBgm();
+        startJourney();
+      });
+      document.getElementById('btn-replay').addEventListener('click', () => {
+        ensureBgm();
+        startJourney();
+      });
+
+      // Nhạc luôn chạy khi có tương tác đầu (trình duyệt bắt buộc user gesture)
+      ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => {
+        window.addEventListener(ev, ensureBgm, { once: true, passive: true });
+      });
+    };
+  </script>
+</body>
+</html>
